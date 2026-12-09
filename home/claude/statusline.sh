@@ -91,7 +91,7 @@ fmt_bar() {
     local label=$1
     local pct=$2
     local color
-    color=$(rate_gradient $pct)
+    color=$(rate_gradient "${3:-$pct}")
     local bar
     bar=$(braille_bar $pct)
     echo -n "${DIM}${label}${NC} ${color}${bar}${NC} ${pct}%"
@@ -135,7 +135,13 @@ line1="${BLUE}${dir_name}${NC} ${GRAY}|${NC} ${CYAN}${model_name}${NC}"
 [ -n "$git_info" ] && line1="${line1} ${GRAY}|${NC}${git_info}"
 
 # Line 2: ctx | 5h | 7d | cost (braille bars)
-line2=$(fmt_bar "ctx" "$context_percent")
+# used_percentage は auto-compact ウィンドウ比。auto(400K) では約 367K で compact が走る（公式 model-config）ので 92% を赤にする
+ctx_compact_pct=92
+ctx_green_until=50
+ctx_color_pct=$(((context_percent - ctx_green_until) * 100 / (ctx_compact_pct - ctx_green_until)))
+[ $ctx_color_pct -lt 0 ] && ctx_color_pct=0
+[ $ctx_color_pct -gt 100 ] && ctx_color_pct=100
+line2=$(fmt_bar "ctx" "$context_percent" "$ctx_color_pct")
 
 if [ -n "$five_hour_pct" ] && [ "$five_hour_pct" != "null" ]; then
     five_int=$(printf "%.0f" "$five_hour_pct")
